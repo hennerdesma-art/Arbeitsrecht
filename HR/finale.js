@@ -7,17 +7,20 @@
  function render(data,opts={}){
   if(!data||!data.publishedAt)return '<div class="finale-stage finale-wait"><div class="finale-content"><p class="finale-kicker">NXT · FINALE</p><div class="finale-trophy">'+trophy+'</div><h2>Die <em>HR-Champions.</em></h2><p class="finale-subtitle">Die Siegerehrung wird am Ende von der Moderation freigegeben.</p></div></div>';
   const top=(Array.isArray(data.top)?data.top:[]).filter(x=>[1,2,3].includes(Number(x.place)));
-  const max=Number(data.maxPoints)||9;
+  const speed=data.scoringMode==="speed";
+  const max=Number(data.maxPoints)||(speed?990:9);
+  const fmt=v=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:speed?2:0,maximumFractionDigits:speed?2:0});
+  const maxLabel=Number(max).toLocaleString("de-DE");
   const name=x=>esc(x.name||"Teilnehmende");
   const groups=[2,1,3].map(place=>({place,people:top.filter(x=>Number(x.place)===place)})).filter(g=>g.people.length);
   const podium=groups.length?'<div class="finale-podium" style="--places:'+groups.length+'" aria-label="Siegerpodest">'+groups.map(g=>{
    const initials=g.people.length===1?Array.from(String(g.people[0].name||"?").trim())[0]||"?":"=";
    const tied=g.people.length>1;
-   return '<section class="finale-slot place-'+g.place+'" aria-label="Platz '+g.place+(tied?", geteilt":"")+'"><div class="finale-avatar">'+esc(initials.toLocaleUpperCase("de-DE"))+'</div><div class="finale-block"><div class="finale-rank"><span aria-hidden="true">❧</span><strong>'+g.place+'</strong><span aria-hidden="true">❧</span></div><p class="finale-rank-label">'+(tied?"Geteilter ":"")+'Platz '+g.place+'</p><div class="finale-names">'+g.people.map(x=>'<span>'+name(x)+'</span>').join("")+'</div><div class="finale-points">'+Number(g.people[0].points)+' '+(Number(g.people[0].points)===1?"Punkt":"Punkte")+'</div></div></section>';
+   return '<section class="finale-slot place-'+g.place+'" aria-label="Platz '+g.place+(tied?", geteilt":"")+'"><div class="finale-avatar">'+esc(initials.toLocaleUpperCase("de-DE"))+'</div><div class="finale-block"><div class="finale-rank"><span aria-hidden="true">❧</span><strong>'+g.place+'</strong><span aria-hidden="true">❧</span></div><p class="finale-rank-label">'+(tied?"Geteilter ":"")+'Platz '+g.place+'</p><div class="finale-names">'+g.people.map(x=>'<span>'+name(x)+'</span>').join("")+'</div><div class="finale-points">'+fmt(g.people[0].points)+' '+(Number(g.people[0].points)===1?"Punkt":"Punkte")+'</div></div></section>';
   }).join("")+'</div>':'<div class="finale-empty">In dieser Session wurden keine bewertbaren Antworten abgegeben.</div>';
-  const own=opts.personal&&data.own?'<div class="finale-own"><strong>Dein Ergebnis: '+Number(data.own.points)+' / '+max+' Punkte</strong><span>Platz '+Number(data.own.place)+'</span></div>':"";
+  const own=opts.personal&&data.own?'<div class="finale-own"><strong>Dein Ergebnis: '+fmt(data.own.points)+' / '+maxLabel+' Punkte</strong><span>Platz '+Number(data.own.place)+'</span></div>':"";
   const ties=top.length>3||groups.some(g=>g.people.length>1);
-  return '<section class="finale-stage" aria-label="Siegerehrung">'+(groups.length?confetti():"")+'<div class="finale-content"><p class="finale-kicker">NXT · FINALE</p><h2>Die <em>HR-Champions.</em></h2><p class="finale-subtitle">Siegerehrung · Vergütung &amp; Arbeitsrecht</p>'+(opts.session?'<p class="finale-session">'+esc(opts.session)+'</p>':"")+'<div class="finale-trophy">'+trophy+'</div>'+podium+'<p class="finale-rule">1 Punkt pro richtiger Frage · maximal '+max+' Punkte</p>'+(ties?'<p class="finale-note">Bei Punktgleichstand wird der Platz geteilt.</p>':"")+own+'<div class="finale-foot">NXT · REUTLINGEN UNIVERSITY</div></div></section>';
+  return '<section class="finale-stage" aria-label="Siegerehrung">'+(groups.length?confetti():"")+'<div class="finale-content"><p class="finale-kicker">NXT · FINALE</p><h2>Die <em>HR-Champions.</em></h2><p class="finale-subtitle">Siegerehrung · Vergütung &amp; Arbeitsrecht</p>'+(opts.session?'<p class="finale-session">'+esc(opts.session)+'</p>':"")+'<div class="finale-trophy">'+trophy+'</div>'+podium+'<p class="finale-rule">'+(speed?'100 Punkte + bis zu 10 Zeitbonus je richtiger Frage':'1 Punkt pro richtiger Frage')+' · maximal '+maxLabel+' Punkte</p>'+(ties?'<p class="finale-note">Bei Punktgleichstand wird der Platz geteilt.</p>':"")+own+'<div class="finale-foot">NXT · REUTLINGEN UNIVERSITY</div></div></section>';
  }
  root.HRFinale=Object.freeze({render});
 })(globalThis);
