@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const context={};
+vm.runInNewContext(readFileSync(new URL("../finale.js",import.meta.url),"utf8"),context);
+const {render}=context.HRFinale;
+assert.ok(render(null).includes("freigegeben"));
+const data={publishedAt:"2026-11-29T00:00:00Z",maxPoints:9,top:[{place:1,name:"Alex",points:8},{place:2,name:"Sam",points:7},{place:3,name:"Kim",points:6}],own:{points:7,place:2}};
+const html=render(data,{personal:true});
+assert.ok(html.indexOf("place-2")<html.indexOf("place-1"));
+assert.ok(html.indexOf("place-1")<html.indexOf("place-3"));
+assert.ok(html.includes("7 / 9 Punkte")&&html.includes("finale-confetti"));
+assert.equal(html,render(data,{personal:true}),"stable markup prevents animation reset on poll");
+assert.ok(render({...data,top:[{place:1,name:"<script>",points:8},{place:1,name:"Pat",points:8}]}).includes("Geteilter Platz 1"));
+assert.ok(!render({...data,top:[{place:1,name:"<script>",points:8}]}).includes("<script>"));
+assert.ok(render({...data,top:[]}).includes("keine bewertbaren Antworten"));
+console.log("HR finale: ranking, ties, wait, escape, own points and stable confetti passed.");

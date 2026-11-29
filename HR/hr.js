@@ -5,7 +5,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const euro=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:2})+" €";
 const chapters=["Rechtssicherheit","Fixgehalt","Gerechtigkeit","Variable Vergütung","Benefits"];
 const phaseNames={ready:"Bereit",voting:"Abstimmung offen",closed:"Geschlossen",results:"Ergebnisse",revealed:"Aufgelöst"};
-const activeNav=document.querySelector('nav a[href="'+({play:"play",admin:"admin",live:"live"}[mode]) +'.html"]');if(activeNav)activeNav.setAttribute("aria-current","page");
+const activeNav=document.querySelector('nav a[href="'+({play:"play",admin:"admin",live:"live",finale:"finale"}[mode]) +'.html"]');if(activeNav)activeNav.setAttribute("aria-current","page");
 const config=window.HR_CONFIG;
 let state=null,token=sessionStorage.getItem("nxt_hr_admin_v2")||"",busy=false,polling=false,revision=0,lastRender="",draft=null,clockDelta=0,toastTimer;
 let device=localStorage.getItem("nxt_hr_device_v2");if(!device){device=crypto.randomUUID();localStorage.setItem("nxt_hr_device_v2",device);}
@@ -65,7 +65,9 @@ function solution(g){if(!g?.solution||g.phase!=="revealed")return "";const s=g.s
 // Retain the result DOM on unchanged polling responses to avoid cloud jitter.
 const stableMarkup=new WeakMap();
 function setStableHTML(el,html){if(!el||stableMarkup.get(el)===html)return;el.innerHTML=html;stableMarkup.set(el,html)}
-function renderPlay(s){$("loading").hidden=true;$("join").hidden=!!s.joined;$("player").hidden=!s.joined;if(!s.joined){if(s.session?.finished){$("join-form").hidden=true;$("join").querySelector("h2").textContent="Session abgeschlossen."}else{$("join-form").hidden=false;$("join").querySelector("h2").textContent="Sei dabei."}return}
+function renderPlay(s){$("loading").hidden=true;
+ if(s.finale&&s.joined){$("join").hidden=true;$("player").hidden=false;$("progress").hidden=true;lastRender="finale";setStableHTML($("game"),window.HRFinale.render(s.finale,{personal:true,session:s.session?.label}));return}
+ $("progress").hidden=false;$("join").hidden=!!s.joined;$("player").hidden=!s.joined;if(!s.joined){if(s.session?.finished){$("join-form").hidden=true;$("join").querySelector("h2").textContent="Session abgeschlossen."}else{$("join-form").hidden=false;$("join").querySelector("h2").textContent="Sei dabei."}return}
  $("progress").innerHTML=progress(s);$("player-name").textContent=s.name||"Teilnehmer";$("participant-count").textContent=s.participants+" Teilnehmende · "+s.active+" aktiv";$("round-status").textContent=phase(s.game);
  const g=s.game,signature=[s.session?.id,g?.id,g?.phase,s.session?.finished].join("|");
  if(!g){$("game").innerHTML='<p class="eyebrow">WARTEBEREICH</p><h2>'+(s.session?.finished?"Session beendet.":"Gleich geht es los.")+'</h2><p>Die Moderation gibt die nächste Aufgabe frei.</p>';lastRender=signature;return}
@@ -79,7 +81,7 @@ function renderPlay(s){$("loading").hidden=true;$("join").hidden=!!s.joined;$("p
 }
 function renderAdmin(s){$("login").hidden=!!token;$("control").hidden=!token;if(!token||!s)return;const g=s.game;const done=(s.games||[]).filter(x=>x.phase==="revealed").length;
  $("kpis").innerHTML=kpi("Teilnehmende",s.participants)+kpi("Aktiv (60 Sek.)",s.active)+kpi("Aufgelöst",done+" / 9");
- const running=g?.phase==="voting";$("game-list").innerHTML=chapters.map((n,i)=>'<div class="game-list-group">0'+(i+1)+' · '+esc(n)+'</div>'+s.games.filter(x=>x.chapter===i+1).map(x=>'<button class="game-button '+(g?.id===x.id?"current":"")+'" data-select="'+esc(x.id)+'" '+(running||s.session?.finished?"disabled":"")+'><span>'+String(x.seq).padStart(2,"0")+' · '+esc(x.title)+'</span><span>'+esc(phaseNames[x.phase])+' · '+x.votes+'</span></button>').join("")).join("");
+ const running=g?.phase==="voting";const finaleButton=$("finale-button");if(finaleButton){finaleButton.disabled=!!running||!!s.finale;finaleButton.textContent=s.finale?"✓ Siegerehrung freigegeben":"Siegerehrung starten →"}if($("finale-status"))$("finale-status").textContent=s.finale?"Das Finale ist auf dem Beamer und den Teilnehmergeräten sichtbar.":running?"Bitte zuerst die laufende Abstimmung schließen.":"Die Rangliste wird erst nach deiner Freigabe veröffentlicht."; $("game-list").innerHTML=chapters.map((n,i)=>'<div class="game-list-group">0'+(i+1)+' · '+esc(n)+'</div>'+s.games.filter(x=>x.chapter===i+1).map(x=>'<button class="game-button '+(g?.id===x.id?"current":"")+'" data-select="'+esc(x.id)+'" '+(running||s.session?.finished?"disabled":"")+'><span>'+String(x.seq).padStart(2,"0")+' · '+esc(x.title)+'</span><span>'+esc(phaseNames[x.phase])+' · '+x.votes+'</span></button>').join("")).join("");
  let reg='<h2>'+esc(g?.title||"Spiel auswählen")+'</h2><p class="muted">'+esc(s.session?.finished?"Session abgeschlossen":phase(g))+'</p>';
  if(g){reg+='<p class="fine">'+g.votes+' abgegebene Antworten · '+(g.deadline?'<span class="timer" id="timer"></span>':"")+'</p><div class="actions">';
  const cmds=[["open","Abstimmung öffnen",["ready","closed"].includes(g.phase)],["close","Abstimmung schließen",g.phase==="voting"],["results","Ergebnisse zeigen",g.phase==="closed"],["reveal","Lösung freigeben",g.phase==="results"]];
@@ -88,11 +90,12 @@ function renderAdmin(s){$("login").hidden=!!token;$("control").hidden=!token;if(
  $("regie").innerHTML=reg;setStableHTML($("admin-results"),g?'<div class="result-wrap">'+results(g)+solution(g)+'</div>':"");
  const select=$("sessions"),prev=select.value;const opts=(s.sessions||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+(x.isDemo?" · Demo":"")+(x.finished?" · Beendet":"")+'</option>').join("");if(select.innerHTML!==opts){select.innerHTML=opts;select.value=prev&&Array.from(select.options).some(o=>o.value===prev)?prev:s.session?.id||""}updateTimer()
 }
-function renderLive(s){$("progress").innerHTML=progress(s);$("kpis").innerHTML=kpi("Teilnehmende",s.participants)+kpi("Antworten",s.game?.votes||0)+kpi("Status",s.session?.finished?"Beendet":phase(s.game),true);
+function renderLive(s){$("progress").hidden=!!s.finale;$("kpis").hidden=!!s.finale;$("live-game").classList.toggle("finale-host",!!s.finale);if(s.finale){setStableHTML($("live-game"),window.HRFinale.render(s.finale,{session:s.session?.label}));return}$("progress").innerHTML=progress(s);$("kpis").innerHTML=kpi("Teilnehmende",s.participants)+kpi("Antworten",s.game?.votes||0)+kpi("Status",s.session?.finished?"Beendet":phase(s.game),true);
  const g=s.game;setStableHTML($("live-game"),g?'<p class="eyebrow">KAPITEL 0'+g.chapter+' · '+esc(chapters[g.chapter-1])+'</p><h2>'+esc(g.title)+'</h2>'+gameContext(g)+(g.deadline?'<p class="timer" id="timer"></p>':"")+(g.results?results(g):'<div class="notice">'+esc(g.phase==="voting"?"Abstimmung läuft – bitte auf dem Smartphone antworten.":phase(g))+'</div>')+solution(g):'<h2>'+esc(s.session?.finished?"Session beendet.":"Warte auf die nächste Aufgabe.")+'</h2><p>Die Moderation führt durch die Präsentation.</p>');updateTimer()
 }
+function renderFinale(s){const host=$("finale-game");if(host)setStableHTML(host,window.HRFinale.render(s.finale,{session:s.session?.label}))}
 function updateTimer(){const el=$("timer"),g=state?.game;if(!el||!g?.deadline)return;const left=Math.max(0,Math.ceil((Date.parse(g.deadline)-Date.now()-clockDelta)/1000));el.textContent=g.phase==="voting"?String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0"):"Zeit beendet";if(!left)updateSubmit()}
-function render(){if(mode==="admin"&&!token){$("login").hidden=false;$("control").hidden=true;return}if(!state)return;const s=state;if($("session"))$("session").textContent=(s.session?.label||"Keine Session")+(s.session?.isDemo?" · Demo":"");if(mode==="play")renderPlay(s);if(mode==="admin")renderAdmin(s);if(mode==="live")renderLive(s);const panel=mode==="play"?$("game"):mode==="admin"?$("admin-results"):$("live-game");if(panel)panel.classList.toggle("wordcloud-panel",s.game?.kind==="wordcloud");window.HRWordCloud?.hydrate()}
+function render(){if(mode==="admin"&&!token){$("login").hidden=false;$("control").hidden=true;return}if(!state)return;const s=state;if($("session"))$("session").textContent=(s.session?.label||"Keine Session")+(s.session?.isDemo?" · Demo":"");if(mode==="play")renderPlay(s);if(mode==="admin")renderAdmin(s);if(mode==="live")renderLive(s);if(mode==="finale")renderFinale(s);const panel=mode==="play"?$("game"):mode==="admin"?$("admin-results"):$("live-game");if(panel)panel.classList.toggle("wordcloud-panel",!s.finale&&s.game?.kind==="wordcloud");window.HRWordCloud?.hydrate()}
 if(mode==="play"){
  $("nickname").value=localStorage.getItem("nxt_hr_name_v2")||"";
  $("join-form").addEventListener("submit",e=>{e.preventDefault();action(async()=>{const name=$("nickname").value.trim();const s=await rpc("join",{p_device:device,p_name:name});localStorage.setItem("nxt_hr_name_v2",name);lastRender="";sync(s)})});
@@ -103,10 +106,10 @@ if(mode==="play"){
 if(mode==="admin"){
  $("login-form").addEventListener("submit",e=>{e.preventDefault();action(async()=>{const r=await rpc("login",{p_password:$("password").value});$("password").value="";token=r.token;sessionStorage.setItem("nxt_hr_admin_v2",token);sync(await rpc("admin",{p_token:token,p_action:"status"}))})});
  const cmd=(a,extra={})=>action(async()=>{const s=await rpc("admin",{p_token:token,p_action:a,...extra});if(a==="logout"){token="";sessionStorage.removeItem("nxt_hr_admin_v2");state=null;render()}else{sync(s);toast("Einstellung übernommen.")}});
- document.addEventListener("click",e=>{const b=e.target.closest("[data-select],[data-action]");if(!b)return;if(b.dataset.select)cmd("select",{p_game:b.dataset.select});else if(b.dataset.action==="finish"){if(confirm("Diese Session wirklich abschließen?"))cmd("finish")}else cmd(b.dataset.action)});
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-select],[data-action]");if(!b)return;if(b.dataset.select)cmd("select",{p_game:b.dataset.select});else if(b.dataset.action==="finish"){if(confirm("Diese Session wirklich abschließen?"))cmd("finish")}else if(b.dataset.action==="finale"){if(confirm("Siegerehrung jetzt freigeben? Die Session wird beendet, die Punkte werden gespeichert und die besten Plätze auf dem Beamer sowie in der Teilnehmeransicht angezeigt."))cmd("finale")}else cmd(b.dataset.action)});
  $("new-session").addEventListener("submit",e=>{e.preventDefault();cmd("new",{p_label:$("session-label").value.trim(),p_demo:$("demo-session").checked})});
  $("switch-session").addEventListener("submit",e=>{e.preventDefault();if($("sessions").value)cmd("switch",{p_session:$("sessions").value})});
 }
-if(mode==="live")$("fullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast("Vollbild wird auf diesem Gerät nicht unterstützt.")}});
+if(mode==="live"||mode==="finale")$("fullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast("Vollbild wird auf diesem Gerät nicht unterstützt.")}});
 refresh();setInterval(refresh,2500);setInterval(updateTimer,250);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();

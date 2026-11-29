@@ -25,3 +25,43 @@ body[data-mode=live] .wordcloud-panel .solution{min-height:260px;font-size:clamp
  body[data-mode=live] .live-panel.wordcloud-panel{min-height:620px}
  .wordcloud-panel .solution{min-height:150px}
 }
+
+/* Finale · NXT stage, animated decorative confetti, shared-place handling. */
+.finale-host{padding:0!important;overflow:hidden;min-height:0!important;background:none;box-shadow:none;border:0}
+.play-layout:has(.finale-stage){grid-template-columns:1fr}
+.play-layout:has(.finale-stage)>.side{display:none}
+.finale-stage{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(540px,75vh,930px);border-radius:22px;border:1px solid #d4e6e4;background:radial-gradient(ellipse at 0 18%,#d1ebe7 0,transparent 37%),radial-gradient(ellipse at 99% 83%,#c3e8e6 0,transparent 42%),linear-gradient(125deg,#f8fcfc,#edf6f6 70%,#f7fbfb);display:flex;justify-content:center;align-items:stretch;text-align:center}
+.finale-stage::before,.finale-stage::after{content:"";position:absolute;pointer-events:none;z-index:-1;width:83%;height:48%;border:clamp(25px,5vw,80px) solid #bfdedb55;border-radius:50%;transform:rotate(-22deg)}
+.finale-stage::before{left:-40%;top:5%}.finale-stage::after{right:-43%;bottom:0}
+.finale-content{position:relative;z-index:2;width:100%;min-width:0;padding:clamp(28px,4vw,60px) clamp(12px,4vw,60px) 58px;display:flex;flex-direction:column;align-items:center}
+.finale-kicker{display:inline-block;border-radius:40px;background:#cce9e6;padding:7px 25px;font-size:clamp(.8rem,1.5vw,1.3rem);font-weight:800;letter-spacing:.08em;color:#095761;margin:0 0 17px}
+.finale-stage h2{font-size:clamp(2.2rem,5.2vw,5.7rem);letter-spacing:-.055em;line-height:1.04;color:#163d46;margin:0 0 12px;font-weight:850}
+.finale-stage h2 em{color:#00858c;font-style:normal}
+.finale-subtitle{font-size:clamp(1rem,2vw,1.8rem);color:#526a70;font-weight:650;margin:0}
+.finale-session{background:#e6eff0;border-radius:30px;color:#526a70;font-size:.9rem;padding:5px 18px;margin:12px 0 0;max-width:100%;overflow-wrap:anywhere}
+.finale-trophy{color:#00858c;width:clamp(49px,6vw,83px);height:clamp(49px,6vw,83px);margin:18px auto 0;display:grid;place-items:center}
+.finale-trophy svg{width:100%;height:100%;filter:drop-shadow(0 5px 10px #00858c22)}
+.finale-podium{width:min(100%,1000px);display:grid;grid-template-columns:repeat(var(--places,3),minmax(0,1fr));align-items:end;gap:clamp(3px,1vw,10px);margin:6px auto 24px;position:relative;flex:1}
+.finale-slot{--podium:#145b67;--avatar:#00858c;--block-height:clamp(228px,25vw,340px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;color:#fff;animation:finale-rise .9s cubic-bezier(.2,.8,.2,1) both}
+.finale-slot.place-2{--podium:#477c95;--avatar:#6895ad;--block-height:clamp(190px,21vw,280px);animation-delay:.17s}
+.finale-slot.place-3{--podium:#478e7f;--avatar:#6cb1a1;--block-height:clamp(168px,18vw,242px);animation-delay:.32s}
+.finale-avatar{width:clamp(48px,7vw,96px);height:clamp(48px,7vw,96px);border:5px solid #fff;border-radius:50%;display:grid;place-items:center;position:relative;z-index:2;margin-bottom:calc(clamp(48px,7vw,96px)*-.38);color:white;background:var(--avatar);font-size:clamp(1.35rem,3vw,2.9rem);font-weight:850;box-shadow:0 5px 16px #173c4626}
+.finale-block{width:100%;min-height:var(--block-height);background:linear-gradient(145deg,var(--podium),color-mix(in srgb,var(--podium),#163b45 22%));border-radius:clamp(12px,2vw,28px) clamp(12px,2vw,28px) 6px 6px;padding:clamp(34px,5vw,64px) 10px 22px;box-shadow:0 12px 30px #163b4520;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.finale-rank{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,12px);line-height:1}
+.finale-rank strong{font-size:clamp(2.5rem,5.5vw,5rem);font-weight:850}.finale-rank>span{font-size:clamp(1.3rem,3.3vw,3rem);color:#cce8e3;transform:rotate(-56deg)}.finale-rank>span:last-child{transform:scaleX(-1) rotate(-56deg)}
+.finale-rank-label{font-size:clamp(.72rem,1.3vw,.98rem);font-weight:650;opacity:.87;margin:3px 0 6px}
+.finale-names{display:flex;flex-direction:column;gap:4px;width:100%;font-size:clamp(1.05rem,3vw,2.5rem);font-weight:800;line-height:1.12;overflow-wrap:anywhere}
+.finale-points{margin-top:clamp(10px,2vw,22px);background:#d4eeeb;color:#164650;border-radius:40px;padding:8px 15px;font-size:clamp(.86rem,1.7vw,1.4rem);font-weight:850;max-width:100%;overflow-wrap:anywhere}
+.finale-rule{font-weight:750;color:#385964;font-size:clamp(.9rem,1.6vw,1.2rem);margin:6px 0 0}
+.finale-note{font-size:.86rem;color:#526a70;margin:6px 0 0}
+.finale-own{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:#fff;border:1px solid #d4e6e4;color:#193e46;border-radius:14px;padding:12px 18px;margin:16px 0 0}
+.finale-foot{position:absolute;bottom:0;left:0;right:0;padding:12px 8px;background:#193e46;color:#fff;font-size:clamp(.68rem,1vw,.9rem);font-weight:750;letter-spacing:.18em}
+.finale-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.finale-confetti i{position:absolute;left:var(--x);top:-30px;width:var(--size);height:calc(var(--size)*.5);background:var(--c);border-radius:1px;opacity:.75;animation:finale-fall var(--duration) linear var(--delay) infinite;will-change:transform}
+.finale-empty{border:1px solid #d4e6e4;background:#ffffffab;border-radius:18px;margin:32px 0;padding:25px;max-width:100%;color:#526a70}
+.finale-wait .finale-content{justify-content:center;min-height:420px}
+.finale-wait .finale-trophy{order:-1;margin-bottom:18px}
+@keyframes finale-fall{0%{transform:translate3d(0,-25px,0) rotate(var(--rot))}100%{transform:translate3d(var(--drift),calc(110vh + 80px),0) rotate(calc(var(--rot) + 440deg))}}
+@keyframes finale-rise{from{opacity:0;transform:translateY(35px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:620px){.finale-stage{border-radius:16px;min-height:500px}.finale-content{padding:25px 9px 55px}.finale-podium{gap:3px;margin-top:12px}.finale-block{padding:34px 5px 14px}.finale-avatar{border-width:3px}.finale-rank>span{font-size:1.2rem}.finale-points{padding:7px 8px}.finale-rank strong{font-size:2.65rem}.finale-names{font-size:1rem}.finale-foot{letter-spacing:.09em}.finale-stage h2{font-size:2.3rem}}
+@media(prefers-reduced-motion:reduce){.finale-confetti{display:none}.finale-slot{animation:none!important}}
