@@ -67,7 +67,7 @@ const stableMarkup=new WeakMap();
 function setStableHTML(el,html){if(!el||stableMarkup.get(el)===html)return;el.innerHTML=html;stableMarkup.set(el,html)}
 function renderPlay(s){$("loading").hidden=true;
  if(s.finale&&s.joined){$("join").hidden=true;$("player").hidden=false;$("progress").hidden=true;lastRender="finale";setStableHTML($("game"),window.HRFinale.render(s.finale,{personal:true,session:s.session?.label}));return}
- $("progress").hidden=false;$("join").hidden=!!s.joined;$("player").hidden=!s.joined;if(!s.joined){if(s.session?.finished){$("join-form").hidden=true;$("join").querySelector("h2").textContent="Session abgeschlossen."}else{$("join-form").hidden=false;$("join").querySelector("h2").textContent="Sei dabei."}return}
+ $("progress").hidden=false;stableMarkup.delete($("game"));$("join").hidden=!!s.joined;$("player").hidden=!s.joined;if(!s.joined){if(s.session?.finished){$("join-form").hidden=true;$("join").querySelector("h2").textContent="Session abgeschlossen."}else{$("join-form").hidden=false;$("join").querySelector("h2").textContent="Sei dabei."}return}
  $("progress").innerHTML=progress(s);$("player-name").textContent=s.name||"Teilnehmer";$("participant-count").textContent=s.participants+" Teilnehmende · "+s.active+" aktiv";$("round-status").textContent=phase(s.game);
  const g=s.game,signature=[s.session?.id,g?.id,g?.phase,s.session?.finished].join("|");
  if(!g){$("game").innerHTML='<p class="eyebrow">WARTEBEREICH</p><h2>'+(s.session?.finished?"Session beendet.":"Gleich geht es los.")+'</h2><p>Die Moderation gibt die nächste Aufgabe frei.</p>';lastRender=signature;return}
