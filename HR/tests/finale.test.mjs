@@ -15,3 +15,11 @@ assert.ok(render({...data,top:[{place:1,name:"<script>",points:8},{place:1,name:
 assert.ok(!render({...data,top:[{place:1,name:"<script>",points:8}]}).includes("<script>"));
 assert.ok(render({...data,top:[]}).includes("keine bewertbaren Antworten"));
 console.log("HR finale: ranking, ties, wait, escape, own points and stable confetti passed.");
+
+const speed={...data,scoringMode:"speed",maxPoints:990,top:[{place:1,name:"Alex",points:957.48},{place:2,name:"Sam",points:951.21},{place:3,name:"Kim",points:845.5}],own:{points:951.21,place:2}};
+const speedHtml=render(speed,{personal:true});
+assert.ok(speedHtml.includes("957,48 Punkte")&&speedHtml.includes("845,50 Punkte"));
+assert.ok(speedHtml.includes("951,21 / 990 Punkte"));
+assert.ok(speedHtml.includes("100 Punkte + bis zu 10 Zeitbonus")&&speedHtml.includes("maximal 990 Punkte"));
+assert.equal(speedHtml,render(speed,{personal:true}));
+console.log("HR speed finale: decimal scores, legacy compatibility and stable podium passed.");
